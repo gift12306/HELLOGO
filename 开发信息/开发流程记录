@@ -90,7 +90,30 @@ config.yaml
 《环境变量覆盖（12-factor）》
 Viper 支持环境变量覆盖，优先级：环境变量 > 配置文件。
 
-9. 
+9. 版本管理-GitHub
+一、项目根目录创建.gitignore文件，避免提交敏感文件、编译产物和 IDE 配置
+二、初始化 Git 仓库
+    git init
+三、添加并提交代码
+# 查看当前状态
+git status
+# 添加所有文件（.gitignore 会自动排除不需要的文件）
+git add .
+# 首次提交
+git commit -m "feat: 完整的用户管理系统，包含 JWT 认证、分页、Swagger 文档和配置管理"
+四、在 GitHub 上创建远程仓库
+登录你的 GitHub 账号。，点击右上角 + → New repository。
+填写仓库名称（例如 go-user-management）。不要勾选 “Initialize this repository with a README”（因为本地已有代码）。
+点击 Create repository。
+五、关联本地与远程仓库并推送
+复制 GitHub 提供的远程 URL，然后执行
+# 关联远程仓库（替换为你的 URL）
+git remote add origin https://github.com/gift12306/HELLOGO.git
+# 推送代码到 main 分支（Git 默认分支名可能是 master，根据实际情况）
+git branch -M main          # 将本地分支重命名为 main
+git push -u origin main     #可能会有一个弹窗在后面被挡住
+
+
 
 
 4. 日志中间件（可观测性）
