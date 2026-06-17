@@ -1,0 +1,90 @@
+// package main
+
+// import (
+// 	"time"
+
+// 	"github.com/gin-gonic/gin"
+// 	"gorm.io/driver/mysql"
+// 	"gorm.io/gorm"
+// )
+
+// // 前端是小写name、age，这里json必须小写
+// type User struct {
+// 	gorm.Model
+// 	Name string `json:"name"`
+// 	Age  int    `json:"age"`
+// }
+
+// type Res struct {
+// 	Code int         `json:"code"`
+// 	Msg  string      `json:"msg"`
+// 	Data interface{} `json:"data"`
+// 	Time string      `json:"time"`
+// }
+
+// var db *gorm.DB
+
+// func main() {
+// 	dsn := "root:Typical00@tcp(127.0.0.1:3306)/go_user?charset=utf8mb4&parseTime=True&loc=Local"
+// 	var err error
+// 	db, err = gorm.Open(mysql.Open(dsn), &gorm.Config{})
+// 	if err != nil {
+// 		panic("数据库连接失败：" + err.Error())
+// 	}
+
+// 	db.AutoMigrate(&User{})
+
+// 	var count int64
+// 	db.Model(&User{}).Count(&count)
+// 	if count == 0 {
+// 		db.Create(&[]User{
+// 			{Name: "张三", Age: 20},
+// 			{Name: "李四", Age: 25},
+// 			{Name: "王五", Age: 30},
+// 		})
+// 	}
+
+// 	r := gin.Default()
+// 	r.Static("/static", "./static")
+
+// 	api := r.Group("/api")
+// 	{
+// 		api.GET("/users", ListUser)
+// 		api.POST("/user", CreateUser)
+// 		api.PUT("/user/:id", UpdateUser)
+// 		api.DELETE("/user/:id", DeleteUser)
+// 	}
+
+// 	r.Run(":8085")
+// }
+
+// func ListUser(c *gin.Context) {
+// 	var users []User
+// 	db.Find(&users)
+// 	c.JSON(200, Res{200, "查询成功", users, time.Now().Format("2006-01-02 15:04:05")})
+// }
+
+// func CreateUser(c *gin.Context) {
+// 	var u User
+// 	c.ShouldBindJSON(&u)
+// 	db.Create(&u)
+// 	c.JSON(200, Res{200, "添加成功", u, ""})
+// }
+
+// // 关键：用map强制更新，年龄0也能更新
+// func UpdateUser(c *gin.Context) {
+// 	id := c.Param("id")
+// 	var u User
+// 	c.ShouldBindJSON(&u)
+
+// 	db.Model(&User{}).Where("id = ?", id).Updates(map[string]interface{}{
+// 		"name": u.Name,
+// 		"age":  u.Age,
+// 	})
+// 	c.JSON(200, Res{200, "修改成功", nil, ""})
+// }
+
+// func DeleteUser(c *gin.Context) {
+// 	db.Delete(&User{}, c.Param("id"))
+// 	c.JSON(200, Res{200, "删除成功", nil, ""})
+// }

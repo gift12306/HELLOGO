@@ -1,0 +1,721 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>用户管理 - 分页 + 身份验证</title>
+  <style>
+    /* ===== 全局样式 ===== */
+    * {
+      box-sizing: border-box;
+      margin: 0;
+    }
+
+    body {
+      font-family: Arial, sans-serif;
+      max-width: 1100px;
+      margin: 10px auto;
+      padding: 10px;
+      background-image: url('/static/wallerpaper.jpg');
+      background-size: cover;
+      background-position: center;
+      background-attachment: fixed;
+      min-height: 100vh;
+    }
+
+    .card {
+      background: rgba(255, 255, 255, 0.95);
+      padding: 20px;
+      margin-bottom: 20px;
+      border-radius: 8px;
+      box-shadow: 0 4px 8px rgba(0, 0, 0, 0.15);
+    }
+
+    /* ===== 顶部状态栏（同时作为标题栏） ===== */
+    .status-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 12px;
+    }
+    .status-bar h1 {
+      margin: 0;
+      font-size: 24px;
+      color: #2d3748;
+      text-shadow: none;
+    }
+    .user-info {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+    .user-info span {
+      font-weight: bold;
+      color: #2d3748;
+    }
+    .btn {
+      padding: 6px 16px;
+      border: none;
+      border-radius: 4px;
+      cursor: pointer;
+      font-size: 14px;
+      transition: 0.2s;
+    }
+    .btn-primary { background: #007bff; color: white; }
+    .btn-primary:hover { background: #0069d9; }
+    .btn-success { background: #28a745; color: white; }
+    .btn-success:hover { background: #218838; }
+    .btn-danger { background: #dc3545; color: white; }
+    .btn-danger:hover { background: #c82333; }
+    .btn-outline { background: transparent; border: 1px solid #6c757d; color: #6c757d; }
+    .btn-outline:hover { background: #e2e6ea; }
+    .btn:disabled { opacity: 0.5; cursor: not-allowed; }
+
+    /* ===== 表单 ===== */
+    form input, form button {
+      padding: 8px 12px;
+      margin-right: 8px;
+      font-size: 14px;
+      border-radius: 4px;
+      border: 1px solid #ced4da;
+    }
+    form input:focus {
+      outline: none;
+      border-color: #80bdff;
+      box-shadow: 0 0 0 0.2rem rgba(0,123,255,0.25);
+    }
+
+    /* ===== 表格 ===== */
+    table {
+      width: 100%;
+      border-collapse: collapse;
+    }
+    th, td {
+      text-align: left;
+      padding: 10px;
+      border-bottom: 1px solid #ddd;
+    }
+    th {
+      background-color: #f2f2f2;
+    }
+    button.edit {
+      background-color: #28a745;
+      color: white;
+      border: none;
+      padding: 4px 12px;
+      border-radius: 4px;
+    }
+    button.edit:hover:not(:disabled) { background-color: #218838; }
+    button.delete {
+      background-color: #dc3545;
+      color: white;
+      border: none;
+      padding: 4px 12px;
+      border-radius: 4px;
+    }
+    button.delete:hover:not(:disabled) { background-color: #c82333; }
+    .actions button:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+    .actions .hint {
+      font-size: 12px;
+      color: #6c757d;
+      margin-left: 6px;
+    }
+
+    /* ===== 分页控件 ===== */
+    .pagination {
+      margin-top: 20px;
+      display: flex;
+      justify-content: center;
+      gap: 10px;
+      align-items: center;
+      flex-wrap: wrap;
+    }
+    .pagination button {
+      padding: 6px 14px;
+      border: 1px solid #007bff;
+      background: white;
+      color: #007bff;
+      border-radius: 4px;
+      cursor: pointer;
+    }
+    .pagination button:hover:not(:disabled) {
+      background: #007bff;
+      color: white;
+    }
+    .pagination button:disabled {
+      opacity: 0.4;
+      cursor: not-allowed;
+    }
+    .pagination select {
+      padding: 6px;
+      border-radius: 4px;
+      border: 1px solid #ced4da;
+    }
+
+    /* ===== 消息提示 ===== */
+    .msg {
+      margin-top: 10px;
+      padding: 10px;
+      border-radius: 4px;
+      display: none;
+    }
+    .msg.success {
+      display: block;
+      background: #d4edda;
+      color: #155724;
+    }
+    .msg.error {
+      display: block;
+      background: #f8d7da;
+      color: #721c24;
+    }
+
+    /* ===== 模态框 ===== */
+    .modal-overlay {
+      display: none;
+      position: fixed;
+      top: 0; left: 0; width: 100%; height: 100%;
+      background: rgba(0,0,0,0.5);
+      justify-content: center;
+      align-items: center;
+      z-index: 999;
+    }
+    .modal-overlay.active {
+      display: flex;
+    }
+    .modal {
+      background: white;
+      border-radius: 12px;
+      padding: 30px;
+      max-width: 400px;
+      width: 90%;
+      box-shadow: 0 10px 40px rgba(0,0,0,0.3);
+      animation: slideDown 0.3s ease;
+    }
+    @keyframes slideDown {
+      from { transform: translateY(-30px); opacity: 0; }
+      to { transform: translateY(0); opacity: 1; }
+    }
+    .modal h2 {
+      text-align: center;
+      margin-bottom: 20px;
+      color: #2d3748;
+    }
+    .modal .tabs {
+      display: flex;
+      border-bottom: 2px solid #dee2e6;
+      margin-bottom: 20px;
+    }
+    .modal .tabs button {
+      flex: 1;
+      padding: 10px;
+      background: transparent;
+      border: none;
+      font-size: 16px;
+      font-weight: 600;
+      color: #6c757d;
+      cursor: pointer;
+      border-bottom: 3px solid transparent;
+      transition: 0.2s;
+    }
+    .modal .tabs button.active {
+      color: #007bff;
+      border-bottom-color: #007bff;
+    }
+    .modal .tab-content {
+      display: none;
+    }
+    .modal .tab-content.active {
+      display: block;
+    }
+    .modal label {
+      display: block;
+      margin: 12px 0 4px;
+      font-weight: 500;
+    }
+    .modal input {
+      width: 100%;
+      padding: 10px;
+      border: 1px solid #ced4da;
+      border-radius: 4px;
+    }
+    .modal .btn-block {
+      width: 100%;
+      padding: 10px;
+      margin-top: 16px;
+    }
+    .modal .close-btn {
+      float: right;
+      background: transparent;
+      border: none;
+      font-size: 24px;
+      cursor: pointer;
+      color: #aaa;
+    }
+    .modal .close-btn:hover { color: #333; }
+  </style>
+</head>
+
+<body>
+
+  <!-- ===== 合并后的标题状态栏（单一卡片） ===== -->
+  <div class="card">
+    <div class="status-bar">
+      <h1>📋 用户管理 (Go + Gin + GORM)</h1>
+      <div class="user-info" id="authSection">
+        <span id="userNameDisplay" style="display:none;"></span>
+        <button class="btn btn-primary" id="loginBtn">登录</button>
+        <button class="btn btn-outline" id="registerBtn">注册</button>
+        <button class="btn btn-danger" id="logoutBtn" style="display:none;">登出</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===== 添加 / 编辑表单 ===== -->
+  <div class="card">
+    <form id="userForm">
+      <span id="form-title" style="font-weight:bold;font-size:18px;margin-right:12px;">添加用户</span>
+      <input type="hidden" id="userId">
+      <input type="text" id="userName" placeholder="姓名" required maxlength="20">
+      <input type="number" id="userAge" placeholder="年龄" required min="0" max="150">
+      <button type="submit" class="btn btn-success">保存</button>
+      <button type="button" id="cancelBtn" class="btn btn-outline">取消</button>
+    </form>
+  </div>
+
+  <!-- ===== 用户列表表格 ===== -->
+  <div class="card">
+    <h3>👥 用户列表</h3>
+    <table id="userTable">
+      <thead>
+        <tr><th>id</th><th>姓名</th><th>年龄</th><th>创建时间</th><th>操作</th></tr>
+      </thead>
+      <tbody id="userTableBody">
+        <tr><td colspan="5">加载中...</td></tr>
+      </tbody>
+    </table>
+    <div class="pagination">
+      <button id="prevPage" disabled>上一页</button>
+      <span id="pageInfo">第 1 页 / 共 1 页</span>
+      <button id="nextPage">下一页</button>
+      <select id="pageSizeSelect">
+        <option value="5">5条/页</option>
+        <option value="10" selected>10条/页</option>
+        <option value="20">20条/页</option>
+        <option value="50">50条/页</option>
+      </select>
+    </div>
+  </div>
+
+  <div id="message" class="msg"></div>
+
+  <!-- ========================================================= -->
+  <!-- 登录 / 注册 模态框 -->
+  <div class="modal-overlay" id="authModal">
+    <div class="modal">
+      <button class="close-btn" id="modalCloseBtn">&times;</button>
+      <h2 id="modalTitle">🔐 账户</h2>
+      <div class="tabs">
+        <button class="active" data-tab="login">登录</button>
+        <button data-tab="register">注册</button>
+      </div>
+      <!-- 登录 -->
+      <div class="tab-content active" id="tab-login">
+        <form id="loginForm">
+          <label>用户名</label>
+          <input type="text" id="loginName" placeholder="请输入用户名" required>
+          <label>密码</label>
+          <input type="password" id="loginPassword" placeholder="请输入密码" required>
+          <button type="submit" class="btn btn-primary btn-block">登 录</button>
+        </form>
+      </div>
+      <!-- 注册 -->
+      <div class="tab-content" id="tab-register">
+        <form id="registerForm">
+          <label>用户名</label>
+          <input type="text" id="regName" placeholder="请设置用户名" required>
+          <label>密码</label>
+          <input type="password" id="regPassword" placeholder="请设置密码" required>
+          <label>年龄</label>
+          <input type="number" id="regAge" placeholder="年龄" min="0" max="150">
+          <button type="submit" class="btn btn-success btn-block">注 册</button>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // =========================================================
+    // 1. 全局配置 & 状态
+    // =========================================================
+    const API_BASE = '/api';
+    let token = localStorage.getItem('token');
+    let currentUser = null;
+    let currentPage = 1;
+    let pageSize = 10;
+    let totalPages = 1;
+
+    // =========================================================
+    // 2. 工具函数
+    // =========================================================
+    function showMessage(msg, type = 'success') {
+      const el = document.getElementById('message');
+      el.textContent = msg;
+      el.className = 'msg ' + type;
+      setTimeout(() => { el.className = 'msg'; el.textContent = ''; }, 4000);
+    }
+
+    function escapeHtml(str) {
+      if (!str) return '';
+      return str.replace(/[&<>]/g, function (m) {
+        if (m === '&') return '&amp;';
+        if (m === '<') return '&lt;';
+        if (m === '>') return '&gt;';
+        return m;
+      });
+    }
+
+    // =========================================================
+    // 3. 带 Token 的 Fetch 封装
+    // =========================================================
+    function authFetch(url, options = {}) {
+      const headers = options.headers || {};
+      if (token) {
+        headers['Authorization'] = 'Bearer ' + token;
+      }
+      headers['Content-Type'] = 'application/json';
+      return fetch(url, {
+        ...options,
+        headers: headers
+      });
+    }
+
+    // =========================================================
+    // 4. 登录状态管理
+    // =========================================================
+    function setAuth(tokenValue, user) {
+      token = tokenValue;
+      currentUser = user;
+      if (token) {
+        localStorage.setItem('token', token);
+        if (user) localStorage.setItem('user', JSON.stringify(user));
+      } else {
+        localStorage.removeItem('token');
+        localStorage.removeItem('user');
+      }
+      updateUI();
+    }
+
+    function logout() {
+      setAuth(null, null);
+      showMessage('已登出', 'success');
+      fetchUsers();
+    }
+
+    function updateUI() {
+      const loginBtn = document.getElementById('loginBtn');
+      const registerBtn = document.getElementById('registerBtn');
+      const logoutBtn = document.getElementById('logoutBtn');
+      const userNameSpan = document.getElementById('userNameDisplay');
+
+      if (token && currentUser) {
+        loginBtn.style.display = 'none';
+        registerBtn.style.display = 'none';
+        logoutBtn.style.display = 'inline-block';
+        userNameSpan.style.display = 'inline';
+        userNameSpan.textContent = '👤 ' + currentUser.name;
+      } else {
+        loginBtn.style.display = 'inline-block';
+        registerBtn.style.display = 'inline-block';
+        logoutBtn.style.display = 'none';
+        userNameSpan.style.display = 'none';
+      }
+      fetchUsers();
+    }
+
+    (function restoreAuth() {
+      const saved = localStorage.getItem('user');
+      if (token && saved) {
+        try {
+          currentUser = JSON.parse(saved);
+        } catch(e) { /* ignore */ }
+      }
+      updateUI();
+    })();
+
+    // =========================================================
+    // 5. 模态框控制
+    // =========================================================
+    const modal = document.getElementById('authModal');
+    const closeModal = () => modal.classList.remove('active');
+    const openModal = () => modal.classList.add('active');
+
+    document.getElementById('loginBtn').addEventListener('click', () => {
+      switchTab('login');
+      openModal();
+    });
+    document.getElementById('registerBtn').addEventListener('click', () => {
+      switchTab('register');
+      openModal();
+    });
+    document.getElementById('modalCloseBtn').addEventListener('click', closeModal);
+    modal.addEventListener('click', (e) => {
+      if (e.target === modal) closeModal();
+    });
+
+    function switchTab(tabName) {
+      document.querySelectorAll('.tabs button').forEach(btn => {
+        btn.classList.toggle('active', btn.dataset.tab === tabName);
+      });
+      document.querySelectorAll('.tab-content').forEach(el => {
+        el.classList.toggle('active', el.id === 'tab-' + tabName);
+      });
+    }
+    document.querySelectorAll('.tabs button').forEach(btn => {
+      btn.addEventListener('click', () => switchTab(btn.dataset.tab));
+    });
+
+    // =========================================================
+    // 6. 登录 & 注册
+    // =========================================================
+    document.getElementById('loginForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const name = document.getElementById('loginName').value.trim();
+      const password = document.getElementById('loginPassword').value.trim();
+      if (!name || !password) {
+        showMessage('请填写完整信息', 'error');
+        return;
+      }
+      try {
+        const res = await fetch(`${API_BASE}/login`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ name, password })
+        });
+        const json = await res.json();
+        if (json.code === 200 && json.data && json.data.token) {
+          setAuth(json.data.token, { name: name });
+          showMessage('登录成功！', 'success');
+          closeModal();
+          document.getElementById('loginName').value = '';
+          document.getElementById('loginPassword').value = '';
+        } else {
+          showMessage(json.msg || '登录失败', 'error');
+        }
+      } catch (err) {
+        showMessage('网络错误: ' + err.message, 'error');
+      }
+    });
+
+    document.getElementById('registerForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const name = document.getElementById('regName').value.trim();
+      const password = document.getElementById('regPassword').value.trim();
+      const age = parseInt(document.getElementById('regAge').value, 10) || 0;
+      if (!name || !password) {
+        showMessage('请填写完整信息', 'error');
+        return;
+      }
+      if (age < 0 || age > 150) {
+        showMessage('年龄必须在0-150之间', 'error');
+        return;
+      }
+      try {
+        const res = await fetch(`${API_BASE}/register`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ name, password, age })
+        });
+        const json = await res.json();
+        if (json.code === 200) {
+          showMessage('注册成功！请登录', 'success');
+          switchTab('login');
+          document.getElementById('regName').value = '';
+          document.getElementById('regPassword').value = '';
+          document.getElementById('regAge').value = '';
+        } else {
+          showMessage(json.msg || '注册失败', 'error');
+        }
+      } catch (err) {
+        showMessage('网络错误: ' + err.message, 'error');
+      }
+    });
+
+    document.getElementById('logoutBtn').addEventListener('click', logout);
+
+    // =========================================================
+    // 7. CRUD + 分页
+    // =========================================================
+    async function fetchUsers() {
+      try {
+        const res = await authFetch(`${API_BASE}/users?page=${currentPage}&page_size=${pageSize}`);
+        const json = await res.json();
+        if (json.code === 200) {
+          const data = json.data;
+          renderTable(data.list || []);
+          totalPages = data.total_pages || 1;
+          document.getElementById('pageInfo').innerText = `第 ${data.page || currentPage} 页 / 共 ${totalPages} 页`;
+          document.getElementById('prevPage').disabled = (data.page <= 1);
+          document.getElementById('nextPage').disabled = (data.page >= totalPages);
+        } else {
+          showMessage(json.msg || '加载失败', 'error');
+          renderTable([]);
+        }
+      } catch (err) {
+        showMessage('网络错误: ' + err.message, 'error');
+        renderTable([]);
+      }
+    }
+
+    function renderTable(users) {
+      const tbody = document.getElementById('userTableBody');
+      if (!Array.isArray(users)) {
+        console.error('users is not array:', users);
+        tbody.innerHTML = '<tr><td colspan="5">数据格式错误</td></tr>';
+        return;
+      }
+      if (users.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="5">暂无数据</td></tr>';
+        return;
+      }
+
+      const isLoggedIn = !!token;
+      tbody.innerHTML = users.map(user => `
+        <tr>
+          <td>${user.id}</td>
+          <td>${escapeHtml(user.name)}</td>
+          <td>${user.age}</td>
+          <td>${user.created_at ? new Date(user.created_at).toLocaleString() : '-'}</td>
+          <td class="actions">
+            <button class="edit" data-id="${user.id}" data-name="${escapeHtml(user.name)}" data-age="${user.age}" ${!isLoggedIn ? 'disabled' : ''}>编辑</button>
+            <button class="delete" data-id="${user.id}" ${!isLoggedIn ? 'disabled' : ''}>删除</button>
+            ${!isLoggedIn ? '<span class="hint">(请先登录)</span>' : ''}
+          </td>
+        </tr>
+      `).join('');
+
+      document.querySelectorAll('.edit').forEach(btn => {
+        btn.addEventListener('click', () => {
+          if (!token) {
+            showMessage('请先登录才能编辑', 'error');
+            return;
+          }
+          document.getElementById('userId').value = btn.dataset.id;
+          document.getElementById('userName').value = btn.dataset.name;
+          document.getElementById('userAge').value = btn.dataset.age;
+          document.getElementById('form-title').innerText = '编辑用户';
+        });
+      });
+
+      document.querySelectorAll('.delete').forEach(btn => {
+        btn.addEventListener('click', async () => {
+          if (!token) {
+            showMessage('请先登录才能删除', 'error');
+            return;
+          }
+          const id = btn.dataset.id;
+          if (!confirm(`确定删除 ID 为 ${id} 的用户吗？`)) return;
+          try {
+            const res = await authFetch(`${API_BASE}/user/${id}`, { method: 'DELETE' });
+            const json = await res.json();
+            if (json.code === 200) {
+              showMessage('删除成功', 'success');
+              fetchUsers();
+            } else {
+              showMessage(json.msg || '删除失败', 'error');
+            }
+          } catch (err) {
+            showMessage('删除失败: ' + err.message, 'error');
+          }
+        });
+      });
+    }
+
+    // =========================================================
+    // 8. 添加 / 更新
+    // =========================================================
+    document.getElementById('userForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const userId = document.getElementById('userId').value;
+      const name = document.getElementById('userName').value.trim();
+      const age = parseInt(document.getElementById('userAge').value, 10);
+
+      if (!name) { showMessage('姓名不能为空', 'error'); return; }
+      if (name.length > 20) { showMessage('姓名不能超过20个字符', 'error'); return; }
+      if (isNaN(age)) { showMessage('年龄必须为数字', 'error'); return; }
+      if (age < 0 || age > 150) { showMessage('年龄必须在0-150之间', 'error'); return; }
+
+      const user = { name, age };
+      let url = `${API_BASE}/user`;
+      let method = 'POST';
+      if (userId) {
+        url = `${API_BASE}/user/${userId}`;
+        method = 'PUT';
+        if (!token) {
+          showMessage('请先登录才能修改', 'error');
+          return;
+        }
+      }
+
+      try {
+        const res = await authFetch(url, {
+          method: method,
+          body: JSON.stringify(user)
+        });
+        const json = await res.json();
+        if (json.code === 200) {
+          showMessage(userId ? '修改成功' : '添加成功', 'success');
+          document.getElementById('userId').value = '';
+          document.getElementById('userName').value = '';
+          document.getElementById('userAge').value = '';
+          document.getElementById('form-title').innerText = '添加用户';
+          fetchUsers();
+        } else {
+          if (res.status === 401) {
+            showMessage('登录已过期，请重新登录', 'error');
+            logout();
+          } else {
+            showMessage(json.msg || '操作失败', 'error');
+          }
+        }
+      } catch (err) {
+        showMessage('操作失败: ' + err.message, 'error');
+      }
+    });
+
+    document.getElementById('cancelBtn').addEventListener('click', () => {
+      document.getElementById('userId').value = '';
+      document.getElementById('userName').value = '';
+      document.getElementById('userAge').value = '';
+      document.getElementById('form-title').innerText = '添加用户';
+    });
+
+    // =========================================================
+    // 9. 分页控件
+    // =========================================================
+    document.getElementById('prevPage').addEventListener('click', () => {
+      if (currentPage > 1) { currentPage--; fetchUsers(); }
+    });
+    document.getElementById('nextPage').addEventListener('click', () => {
+      if (currentPage < totalPages) { currentPage++; fetchUsers(); }
+    });
+    document.getElementById('pageSizeSelect').addEventListener('change', function() {
+      pageSize = parseInt(this.value, 10);
+      currentPage = 1;
+      fetchUsers();
+    });
+
+    // =========================================================
+    // 10. 启动
+    // =========================================================
+    fetchUsers();
+  </script>
+
+</body>
+
+</html>

@@ -1,0 +1,64 @@
+go: go.mod file not found in current directory or any parent directory; see 'go help modules' (exit status 1)
+这个错误的意思是：你的项目目录里没有 go.mod 文件，Go 不知道这是一个 Go 项目，所以无法编译运行。
+只需要执行 1 条命令
+打开你的 VS Code 终端 或者 cmd，进入你的项目文件夹 C:\Users\31419\Desktop\HelloGo，然后运行：
+bash
+运行
+go mod init hello
+然后重新运行代码，就完全正常了！
+
+
+404
+Go 程序运行时的 “当前工作目录”≠ 你代码所在的目录所以 ./static/index.html 找不到文件。
+先获取当前程序目录（最标准、最专业）
+go
+运行
+import (
+	"path/filepath"
+	"os"
+)
+
+// 获取当前可执行文件所在目录
+func getCurrentDir() string {
+	ex, _ := os.Executable()
+	return filepath.Dir(ex)
+}
+然后：
+go
+运行
+dir := getCurrentDir()
+indexPath := filepath.Join(dir, "static/index.html")
+
+r.StaticFile("/", indexPath)
+✅ 企业项目都这么写✅ 自动适配任何运行目录
+
+
+
+我最推荐新手优先练这 3 个
+Todo 命令行工具（练基础）
+翻译小工具（练网络）
+HTTP 接口服务（练后端）
+这三个练完，你就已经掌握 Go 8
+
+
+适合 Go 语言初学者的 8 个入门项目（由易到难）
+我给你整理了最适合新手、代码量小、能快速跑起来、能学到核心知识的 Go 项目，从最简单到进阶，你可以按顺序练，全部都能直接上手写。
+🔥 第一阶段：超简单（1 小时内能写完）
+1. 命令行 Todo 待办事项
+核心知识点：命令行参数、文件读写、结构体、切片功能：添加、查看、删除待办，数据保存到本地文件适合：刚学完基础语法的人
+2. 单词计数器
+核心知识点：字符串处理、map、文件读取功能：统计文本文件里每个单词出现次数超简单，成就感强
+3. 端口扫描器
+核心知识点：goroutine 并发、net 包、超时处理功能：扫描本机 / 目标 IP 开放端口能直观感受 Go 并发优势
+🚀 第二阶段：中等（适合练手，2~5 小时）
+4. 静态网站生成器
+核心知识点：模板渲染、文件遍历、HTML 模板功能：把 markdown 文件自动生成静态网页非常实用，能做个人博客
+5. 命令行字典 / 翻译工具
+核心知识点：HTTP 请求、JSON 解析、调用第三方 API功能：在终端输入英文 → 输出中文翻译学会 Go 网络编程最基础用法
+6. 简单 HTTP 接口服务（CRUD）
+核心知识点：Gin/Go 原生 Web、路由、内存存储功能：用户增删改查接口这是后端开发必练项目
+✨ 第三阶段：进阶（能写进简历）
+7. 简易博客系统（Web + 数据库）
+核心知识点：MySQL/PostgreSQL、GORM、登录认证、中间件功能：文章发布、评论、用户登录真正的后端项目
+8. 文件下载器（支持断点续传）
+核心知识点：并发下载、分片请求、文件操作功能：多线程下载网络文件能体现 Go 优势的项目

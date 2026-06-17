@@ -1,0 +1,5 @@
+root Typical00
+
+进入mysql -u root -p
+输入密码 Typical00
+创建数据库 CREATE DATABASE go_user;
